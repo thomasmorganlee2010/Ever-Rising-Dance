@@ -338,8 +338,8 @@
   if(bookingForm){
     const submitButton = bookingForm.querySelector('button[type="submit"]');
     const resultMessage = doc.getElementById('book-result');
-    bookingForm.addEventListener('submit', async (e)=>{
-      e.preventDefault();
+    bookingForm.addEventListener('submit',async (event)=>{
+      event.preventDefault();
       if(bookingForm.dataset.submitting === 'true'){
         return;
       }
@@ -356,23 +356,33 @@
         submitButton.setAttribute('aria-busy','true');
         submitButton.textContent = 'Sending booking request...';
       }
+      if(resultMessage){
+        resultMessage.textContent = '';
+        resultMessage.classList.add('hidden');
+      }
       try{
-        const response = await fetch(bookingForm.action, {
-          method: bookingForm.method.toUpperCase(),
-          body: new FormData(bookingForm)
+        const formData = Object.fromEntries(new FormData(bookingForm).entries());
+        const endpoint = bookingForm.action.replace('https://formsubmit.co/','https://formsubmit.co/ajax/');
+        const response = await fetch(endpoint,{
+          method:'POST',
+          headers:{
+            'Content-Type':'application/json',
+            'Accept':'application/json'
+          },
+          body:JSON.stringify(formData)
         });
         const result = await response.json();
-        if(!response.ok || result.success !== true){
+        if(!response.ok || String(result.success).toLowerCase() !== 'true'){
           throw new Error(result.message || 'Your booking request could not be sent. Please try again.');
         }
-        bookingForm.hidden = true;
+        bookingForm.reset();
         if(resultMessage){
           resultMessage.textContent = "Thank you. Your booking request has been sent, and we'll be in touch to confirm.";
           resultMessage.classList.remove('hidden');
         }
       }catch(error){
         if(resultMessage){
-          resultMessage.textContent = error.message || 'Could not connect to the booking service. Please try again.';
+          resultMessage.textContent = error.message || 'Could not connect to the booking service. Please check your connection and try again.';
           resultMessage.classList.remove('hidden');
         }
       }finally{
