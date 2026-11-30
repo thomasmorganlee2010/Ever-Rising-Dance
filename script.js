@@ -341,8 +341,7 @@
     const notesField = bookingForm.querySelector('#notes');
     const classField = bookingForm.querySelector('#class');
     const messageField = bookingForm.querySelector('[name="message"]');
-    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbxyLw5i6favcoT_B_jXywPTu4h_2egDwgHr9nCFbP0nkfMZTAS1ItqzPPZVli9OguaCcg/exec'
-      || 'PASTE_GOOGLE_APPS_SCRIPT_EXEC_URL_HERE';
+    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbxyLw5i6favcoT_B_jXywPTu4h_2egDwgHr9nCFbP0nkfMZTAS1ItqzPPZVli9OguaCcg/exec';
     const responseFrame = doc.createElement('iframe');
     responseFrame.name = `erDanceBookingResponse_${Date.now()}`;
     responseFrame.title = 'Booking submission response';
@@ -356,6 +355,7 @@
     responseFrame.style.pointerEvents = 'none';
     doc.body.appendChild(responseFrame);
     bookingForm.target = responseFrame.name;
+    bookingForm.action = bookingEndpoint;
     if(notesField) notesField.name = 'notes';
 
     function createSubmissionId(){
@@ -395,10 +395,6 @@
       }
     }
 
-    const bookingEndpointConfigured = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(bookingEndpoint);
-    if(bookingEndpointConfigured) bookingForm.action = bookingEndpoint;
-    else bookingForm.removeAttribute('action');
-
     function showResult(message){
       if(!resultMessage) return;
       resultMessage.textContent = message;
@@ -430,11 +426,6 @@
     bookingForm.addEventListener('submit',(event)=>{
       if(bookingForm.dataset.submitting === 'true'){
         event.preventDefault();
-        return;
-      }
-      if(!bookingEndpointConfigured){
-        event.preventDefault();
-        showResult('Online booking is not configured yet. Please contact us by email.');
         return;
       }
       if(classField && messageField){
