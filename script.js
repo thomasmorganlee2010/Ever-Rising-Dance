@@ -407,7 +407,7 @@
     }
 
     window.addEventListener('message',(event)=>{
-      if(event.source !== responseFrame.contentWindow || !isAppsScriptOrigin(event.origin)) return;
+      if(!isAppsScriptOrigin(event.origin)) return;
       const response = event.data;
       if(!response || response.source !== 'er-dance-booking' || response.nonce !== activeResponseNonce) return;
       window.clearTimeout(responseTimeout);
