@@ -334,119 +334,78 @@
     }
   });
 
+  // BOOKING FORM — sends booking requests to Google Sheets via Apps Script
   const bookingForm = doc.getElementById('book-form');
   if(bookingForm){
-    const submitButton = bookingForm.querySelector('button[type="submit"]');
+    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbyxediBIH_cCMO-M-wselGu_azH8IXejqOF2MvM28_ZWL9RA3zPdyFEurwsddIDE9J8UQ/exec';
     const resultMessage = doc.getElementById('book-result');
-    const notesField = bookingForm.querySelector('#notes');
-    const classField = bookingForm.querySelector('#class');
-    const messageField = bookingForm.querySelector('[name="message"]');
-    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbxyLw5i6favcoT_B_jXywPTu4h_2egDwgHr9nCFbP0nkfMZTAS1ItqzPPZVli9OguaCcg/exec';
-    const responseFrame = doc.createElement('iframe');
-    responseFrame.name = `erDanceBookingResponse_${Date.now()}`;
-    responseFrame.title = 'Booking submission response';
-    responseFrame.setAttribute('aria-hidden','true');
-    responseFrame.tabIndex = -1;
-    responseFrame.style.position = 'absolute';
-    responseFrame.style.width = '1px';
-    responseFrame.style.height = '1px';
-    responseFrame.style.border = '0';
-    responseFrame.style.opacity = '0';
-    responseFrame.style.pointerEvents = 'none';
-    doc.body.appendChild(responseFrame);
-    bookingForm.target = responseFrame.name;
-    bookingForm.action = bookingEndpoint;
-    if(notesField) notesField.name = 'notes';
+    const submitButton = bookingForm.querySelector('button[type="submit"], input[type="submit"]');
 
-    function createSubmissionId(){
-      if(window.crypto && typeof window.crypto.randomUUID === 'function'){
-        return window.crypto.randomUUID();
+    bookingForm.addEventListener('submit', async (event)=>{
+      event.preventDefault();
+
+      if(!bookingForm.reportValidity()) return;
+
+      if(submitButton){
+        submitButton.disabled = true;
+        if(submitButton.tagName === 'INPUT'){
+          submitButton.dataset.originalValue = submitButton.value;
+          submitButton.value = 'Sending...';
+        }else{
+          submitButton.dataset.originalText = submitButton.textContent;
+          submitButton.textContent = 'Sending...';
+        }
       }
-      return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-    }
 
-    function addHiddenField(name){
-      let field = bookingForm.querySelector(`[name="${name}"]`);
-      if(!field){
-        field = doc.createElement('input');
-        field.type = 'hidden';
-        field.name = name;
-        bookingForm.appendChild(field);
+      if(resultMessage){
+        resultMessage.textContent = 'Sending your booking request...';
+        resultMessage.classList.remove('hidden');
       }
-      return field;
-    }
 
-    const submissionIdField = addHiddenField('submissionId');
-    const responseNonceField = addHiddenField('responseNonce');
-    submissionIdField.value = createSubmissionId();
-    let activeResponseNonce = '';
-    let responseTimeout;
+      const checkboxes = Array.from(bookingForm.querySelectorAll('input[type="checkbox"]'));
+      const payload = {
+        name: bookingForm.elements.namedItem('name')?.value.trim() || '',
+        email: bookingForm.elements.namedItem('email')?.value.trim() || '',
+        class: bookingForm.elements.namedItem('class')?.value || '',
+        notes: bookingForm.elements.namedItem('notes')?.value.trim() || '',
+        safeguarding: Boolean(checkboxes[0]?.checked),
+        gdpr: Boolean(checkboxes[1]?.checked),
+        photography: Boolean(checkboxes[2]?.checked)
+      };
 
-    function setSubmitState(sending){
-      bookingForm.dataset.submitting = String(sending);
-      if(!submitButton) return;
-      submitButton.disabled = sending;
-      if(sending){
-        submitButton.setAttribute('aria-busy','true');
-        submitButton.textContent = 'Sending booking request...';
-      }else{
-        submitButton.removeAttribute('aria-busy');
-        submitButton.textContent = 'Request Booking';
-      }
-    }
+      try{
+        // Apps Script's cross-origin response is opaque in no-cors mode,
+        // so the browser cannot verify the spreadsheet/email result.
+        await fetch(bookingEndpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
 
-    function showResult(message){
-      if(!resultMessage) return;
-      resultMessage.textContent = message;
-      resultMessage.classList.remove('hidden');
-    }
-
-    function isAppsScriptOrigin(origin){
-      return origin === 'https://script.google.com'
-        || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/i.test(origin);
-    }
-
-    window.addEventListener('message',(event)=>{
-      if(!isAppsScriptOrigin(event.origin)) return;
-      const response = event.data;
-      if(!response || response.source !== 'er-dance-booking' || response.nonce !== activeResponseNonce) return;
-      window.clearTimeout(responseTimeout);
-      activeResponseNonce = '';
-      responseNonceField.value = '';
-      if(response.ok === true){
+        if(resultMessage){
+          resultMessage.textContent = 'Your booking request has been sent. The website cannot verify the Google Sheets response, so please contact us if you do not receive an acknowledgement.';
+          resultMessage.classList.remove('hidden');
+        }
         bookingForm.reset();
-        submissionIdField.value = createSubmissionId();
-        showResult("Thank you. Your booking request has been received, and we'll be in touch to confirm.");
-      }else{
-        showResult(response.message || 'Your booking request could not be sent. Please try again.');
+      }catch(error){
+        console.error('Booking submission failed:', error);
+        if(resultMessage){
+          resultMessage.textContent = 'We could not send your booking request. Please try again or contact us by email.';
+          resultMessage.classList.remove('hidden');
+        }
+      }finally{
+        if(submitButton){
+          submitButton.disabled = false;
+          if(submitButton.tagName === 'INPUT'){
+            submitButton.value = submitButton.dataset.originalValue || 'Request Booking';
+          }else{
+            submitButton.textContent = submitButton.dataset.originalText || 'Request Booking';
+          }
+        }
       }
-      setSubmitState(false);
-    });
-
-    bookingForm.addEventListener('submit',(event)=>{
-      if(bookingForm.dataset.submitting === 'true'){
-        event.preventDefault();
-        return;
-      }
-      if(classField && messageField){
-        const notes = notesField ? notesField.value.trim() : '';
-        messageField.value = `Class: ${classField.value}${notes ? `\n\nNotes: ${notes}` : ''}`;
-      }
-      if(resultMessage) resultMessage.classList.add('hidden');
-      activeResponseNonce = createSubmissionId();
-      responseNonceField.value = activeResponseNonce;
-      bookingForm.action = bookingEndpoint;
-      bookingForm.dataset.submitting = 'true';
-      window.setTimeout(()=>{
-        if(activeResponseNonce) setSubmitState(true);
-      },0);
-      responseTimeout = window.setTimeout(()=>{
-        if(!activeResponseNonce) return;
-        activeResponseNonce = '';
-        responseNonceField.value = '';
-        setSubmitState(false);
-        showResult('The booking service did not respond. Please try again; your request will not be duplicated.');
-      },30000);
     });
   }
 
