@@ -337,7 +337,7 @@
   // BOOKING FORM — sends booking requests to Google Sheets via Apps Script
   const bookingForm = doc.getElementById('book-form');
   if(bookingForm){
-    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbyxediBIH_cCMO-M-wselGu_azH8IXejqOF2MvM28_ZWL9RA3zPdyFEurwsddIDE9J8UQ/exec';
+    const bookingEndpoint = 'https://script.google.com/macros/s/AKfycbxsu3ScajYPFNt4y5rScW6HLJBiTaYL5osqfLfLPHAtrE7fKqhRJDW_DNwHbt_vTakYnA/exec';
     const resultMessage = doc.getElementById('book-result');
     const submitButton = bookingForm.querySelector('button[type="submit"], input[type="submit"]');
 
