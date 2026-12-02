@@ -36,8 +36,10 @@
     <div class="booking-form">
         <form id="book-form" action="https://script.google.com/macros/s/AKfycbxsu3ScajYPFNt4y5rScW6HLJBiTaYL5osqfLfLPHAtrE7fKqhRJDW_DNwHbt_vTakYnA/exec" method="post">
           <input type="hidden" name="_subject" value="New EverRising Dance class booking">
-          <label for="name">Parent/Guardian Name</label>  
-          <input id="email" name="email" type="email" required>
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" autocomplete="name" required>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
 
           <label for="class">Class</label>
           <select id="class" name="class" required>
